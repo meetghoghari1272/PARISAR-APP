@@ -773,7 +773,7 @@ def render_guard_app(page: ft.Page, guard_name: str, society: str, on_logout):
         return ft.Container(
             width=240,
             bgcolor=NAVY_DARK,
-            padding=12,
+            padding=ft.Padding(12, 38, 12, 14),
             content=ft.Column(
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 controls=[
@@ -816,12 +816,21 @@ def render_guard_app(page: ft.Page, guard_name: str, society: str, on_logout):
         )
 
     def refresh():
-        """Render the current Guard view with smooth fade transition."""
+        """Render the current Guard view with safe status-bar padding and smooth fade transition."""
         page.clean()
+
+        menu_btn = ft.Container(
+            width=34,
+            height=34,
+            border_radius=8,
+            alignment=ft.Alignment(0, 0),
+            on_click=lambda e: (state.update({"drawer_open": not state["drawer_open"]}), refresh()),
+            content=ft.Icon(name="menu", size=20, color=NAVY),
+        )
 
         top_bar = ft.Container(
             bgcolor=WHITE,
-            padding=ft.Padding(10, 7, 10, 7),
+            padding=ft.Padding(10, 38, 10, 8),
             border=ft.Border(bottom=ft.BorderSide(1, BORDER)),
             content=ft.Row(
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
@@ -831,8 +840,14 @@ def render_guard_app(page: ft.Page, guard_name: str, society: str, on_logout):
                         spacing=6,
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[
-                            ft.IconButton(icon="menu", icon_size=18, icon_color=NAVY, on_click=lambda e: (state.update({"drawer_open": not state["drawer_open"]}), refresh())),
-                            ft.Column(spacing=0, controls=[ft.Text("PARISAR®", size=14, weight=ft.FontWeight.W_900, color=NAVY), ft.Text(state["section"], size=10, weight=ft.FontWeight.BOLD, color=TEXT_MUTED)]),
+                            menu_btn,
+                            ft.Column(
+                                spacing=0,
+                                controls=[
+                                    ft.Text("PARISAR®", size=14, weight=ft.FontWeight.W_900, color=NAVY),
+                                    ft.Text(state["section"], size=10, weight=ft.FontWeight.BOLD, color=TEXT_MUTED),
+                                ],
+                            ),
                         ],
                     ),
                     ft.Container(
