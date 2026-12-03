@@ -1629,7 +1629,7 @@ def render_admin_app(page: ft.Page, admin_name: str, flat_no: str, society: str,
         )
 
     # ==========================================
-    # 9. GATE & SECURITY OPERATIONS (MATCHING SCREENSHOT)
+    # 9. GATE & SECURITY OPERATIONS
     # ==========================================
     def build_gate_security():
         """Build Gate & Security Operations with guard creation, active guards, and visitor logs."""
@@ -1993,7 +1993,7 @@ def render_admin_app(page: ft.Page, admin_name: str, flat_no: str, society: str,
         return ft.Container(
             width=242,
             bgcolor=NAVY_DARK,
-            padding=12,
+            padding=ft.Padding(12, 38, 12, 14),
             content=ft.Column(
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 controls=[
@@ -2035,12 +2035,21 @@ def render_admin_app(page: ft.Page, admin_name: str, flat_no: str, society: str,
         )
 
     def refresh():
-        """Render the current section with smooth fade and slide transition."""
+        """Render the current section with safe status-bar padding and smooth fade transition."""
         page.clean()
+
+        menu_btn = ft.Container(
+            width=34,
+            height=34,
+            border_radius=8,
+            alignment=ft.Alignment(0, 0),
+            on_click=lambda e: (state.update({"drawer_open": not state["drawer_open"]}), refresh()),
+            content=ft.Icon(name="menu", size=20, color=NAVY),
+        )
 
         top_bar = ft.Container(
             bgcolor=WHITE,
-            padding=ft.Padding(10, 7, 10, 7),
+            padding=ft.Padding(10, 38, 10, 8),
             border=ft.Border(bottom=ft.BorderSide(1, BORDER)),
             content=ft.Row(
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
@@ -2050,15 +2059,18 @@ def render_admin_app(page: ft.Page, admin_name: str, flat_no: str, society: str,
                         spacing=6,
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[
-                            ft.IconButton(icon="menu", icon_size=18, icon_color=NAVY, on_click=lambda e: (state.update({"drawer_open": not state["drawer_open"]}), refresh())),
+                            menu_btn,
                             ft.Column(spacing=0, controls=[ft.Text("PARISAR®", size=14, weight=ft.FontWeight.W_900, color=NAVY), ft.Text(state["section"], size=10, weight=ft.FontWeight.BOLD, color=TEXT_MUTED)]),
                         ],
                     ),
                     ft.ElevatedButton(
-                        content=ft.Row(spacing=4, controls=[ft.Icon(name="add", size=14, color=WHITE), ft.Text("Generate Bill", size=11, weight=ft.FontWeight.BOLD, color=WHITE)]),
+                        content=ft.Row(spacing=4, controls=[ft.Icon(name="add", size=14, color=WHITE), ft.Text("Generate Bill", size=10, weight=ft.FontWeight.BOLD, color=WHITE)]),
                         bgcolor=NAVY,
-                        height=32,
-                        style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8)),
+                        height=30,
+                        style=ft.ButtonStyle(
+                            padding=ft.Padding(9, 0, 9, 0),
+                            shape=ft.RoundedRectangleBorder(radius=8),
+                        ),
                         on_click=lambda e: (state.update({"show_generate_modal": True}), refresh()),
                     ),
                 ],
