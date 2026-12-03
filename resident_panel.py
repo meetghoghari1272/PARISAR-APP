@@ -1323,6 +1323,7 @@ def render_resident_app(page: ft.Page, resident_name: str, flat_no: str, society
                     on_click=lambda e, sec=label: go_section(sec),
                     content=ft.Row(
                         spacing=9,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[
                             ft.Icon(name=icon_name, size=16, color=NAVY if active else "#CBD5E1"),
                             ft.Text(
@@ -1339,7 +1340,7 @@ def render_resident_app(page: ft.Page, resident_name: str, flat_no: str, society
         return ft.Container(
             width=238,
             bgcolor=NAVY_DARK,
-            padding=12,
+            padding=ft.Padding(12, 38, 12, 14),
             content=ft.Column(
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 controls=[
@@ -1350,6 +1351,7 @@ def render_resident_app(page: ft.Page, resident_name: str, flat_no: str, society
                         controls=[
                             ft.Row(
                                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                                vertical_alignment=ft.CrossAxisAlignment.CENTER,
                                 controls=[
                                     ft.Text("PARISAR®", size=15, weight=ft.FontWeight.W_900, color=WHITE),
                                     ft.IconButton(
@@ -1378,7 +1380,7 @@ def render_resident_app(page: ft.Page, resident_name: str, flat_no: str, society
                                     spacing=5,
                                     controls=[
                                         ft.Icon(name="logout", size=13, color=WHITE),
-                                        ft.Text("Sign Out", size=11, color=WHITE),
+                                        ft.Text("Sign Out", size=11, weight=ft.FontWeight.BOLD, color=WHITE),
                                     ],
                                 ),
                                 height=34,
@@ -1395,36 +1397,45 @@ def render_resident_app(page: ft.Page, resident_name: str, flat_no: str, society
         page.clean()
         dues = total_dues()
 
+        menu_btn = ft.Container(
+            width=34,
+            height=34,
+            border_radius=8,
+            alignment=ft.Alignment(0, 0),
+            on_click=lambda e: (state.update({"drawer_open": not state["drawer_open"]}), refresh()),
+            content=ft.Icon(name="menu", size=20, color=NAVY),
+        )
+
         top_bar = ft.Container(
             bgcolor=WHITE,
-            padding=ft.Padding(10, 8, 10, 8),
+            padding=ft.Padding(10, 38, 10, 8),
             border=ft.Border(bottom=ft.BorderSide(1, BORDER)),
             content=ft.Row(
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 controls=[
                     ft.Row(
                         spacing=6,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[
-                            ft.IconButton(
-                                icon="menu",
-                                icon_size=19,
-                                icon_color=NAVY,
-                                on_click=lambda e: (state.update({"drawer_open": not state["drawer_open"]}), refresh()),
-                            ),
+                            menu_btn,
                             ft.Column(
                                 spacing=0,
                                 controls=[
                                     ft.Text("PARISAR®", size=14, weight=ft.FontWeight.W_900, color=NAVY),
-                                    ft.Text(state["section"], size=10, color=TEXT_MUTED),
+                                    ft.Text(state["section"], size=10, weight=ft.FontWeight.BOLD, color=TEXT_MUTED),
                                 ],
                             ),
                         ],
                     ),
                     ft.ElevatedButton(
-                        content=ft.Text(f"Pay ₹{dues:,}", size=11, weight=ft.FontWeight.BOLD, color=WHITE),
+                        content=ft.Text(f"Pay ₹{dues:,}", size=10, weight=ft.FontWeight.BOLD, color=WHITE),
                         bgcolor=EMERALD,
-                        height=32,
-                        style=ft.ButtonStyle(shape=ft.RoundedRectangleBorder(radius=8)),
+                        height=30,
+                        style=ft.ButtonStyle(
+                            padding=ft.Padding(9, 0, 9, 0),
+                            shape=ft.RoundedRectangleBorder(radius=8),
+                        ),
                         on_click=lambda e: go_section("Pay Maintenance"),
                     ),
                 ],
