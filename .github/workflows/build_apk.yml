@@ -17,8 +17,8 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Flet & Native Plugins
-        run: python -m pip install --upgrade pip && pip install flet==0.28.3 requests flet-url-launcher flet-file-picker
+      - name: Install Flet & Dependencies
+        run: python -m pip install --upgrade pip && pip install flet==0.28.3 requests
 
       - name: Build Android APK
         run: flet build apk --project parisar --org com.globaldsio
