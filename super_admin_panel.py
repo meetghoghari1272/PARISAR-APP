@@ -1,3 +1,4 @@
+import asyncio
 import flet as ft
 
 NAVY = "#0F172A"
@@ -18,11 +19,13 @@ TEXT_MUTED = "#475569"
 
 
 def box_border(color: str, width: float = 1):
+    """Return a uniform border across all four sides."""
     side = ft.BorderSide(width, color)
     return ft.Border(top=side, bottom=side, left=side, right=side)
 
 
 def status_pill(text: str):
+    """Return a compact status pill."""
     if text in ["Gate Enabled", "Onboarded", "Email OTP Verified", "Active"]:
         bg, fg = MINT_BG, MINT_TEXT
     elif text in ["STANDARD Plan", "New Enquiry", "TRIAL Plan"]:
@@ -43,6 +46,7 @@ def status_pill(text: str):
 
 
 def render_super_admin_app(page: ft.Page, root_email: str, org_name: str, on_logout):
+    """Render Super Admin Control Center with safe mobile status-bar spacing."""
     page.clean()
     page.bgcolor = CANVAS
     page.scroll = None
@@ -118,20 +122,25 @@ def render_super_admin_app(page: ft.Page, root_email: str, org_name: str, on_log
     }
 
     def toast(msg: str, is_error: bool = False):
+        """Show a floating snackbar toast."""
         sb = ft.SnackBar(
-            content=ft.Text(msg, color=WHITE, weight=ft.FontWeight.W_500),
+            content=ft.Text(msg, size=11, color=WHITE, weight=ft.FontWeight.W_500),
             bgcolor="#B91C1C" if is_error else EMERALD,
+            behavior=ft.SnackBarBehavior.FLOATING,
+            margin=10,
         )
         page.overlay.append(sb)
         sb.open = True
         page.update()
 
     def open_dialog(dlg: ft.AlertDialog):
+        """Open an AlertDialog via page overlay."""
         page.overlay.append(dlg)
         dlg.open = True
         page.update()
 
     def close_dialog(dlg: ft.AlertDialog):
+        """Close an open AlertDialog."""
         dlg.open = False
         page.update()
 
@@ -164,7 +173,7 @@ def render_super_admin_app(page: ft.Page, root_email: str, org_name: str, on_log
         def save_onboard(ev):
             sname = (tf_sname.value or "").strip()
             if not sname:
-                toast("Society nu naam nakho!", is_error=True)
+                toast("Enter society / RWA name.", is_error=True)
                 return
             try:
                 f_cnt = int(tf_flats.value or "60")
@@ -609,20 +618,22 @@ def render_super_admin_app(page: ft.Page, root_email: str, org_name: str, on_log
 
         top_bar = ft.Container(
             bgcolor=WHITE,
-            padding=ft.Padding(16, 12, 16, 12),
+            padding=ft.Padding(14, 38, 14, 10),
             border=ft.Border(bottom=ft.BorderSide(1, BORDER)),
             content=ft.Row(
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
                 controls=[
                     ft.Column(
                         spacing=1,
                         controls=[
-                            ft.Text("PARISAR", size=20, weight=ft.FontWeight.BOLD, color=NAVY),
-                            ft.Text(org_name, size=11, color=TEXT_MUTED),
+                            ft.Text("PARISAR®", size=18, weight=ft.FontWeight.W_900, color=NAVY),
+                            ft.Text(org_name, size=10, color=TEXT_MUTED),
                         ],
                     ),
                     ft.Row(
                         spacing=8,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[
                             ft.Container(
                                 bgcolor=MINT_BG,
@@ -631,19 +642,19 @@ def render_super_admin_app(page: ft.Page, root_email: str, org_name: str, on_log
                                 on_click=lambda e: (state.update({"tab": "Security"}), refresh()),
                                 content=ft.Text(
                                     f"2FA: {state['twofa_remaining'].split()[0]}",
-                                    size=11,
+                                    size=10,
                                     weight=ft.FontWeight.BOLD,
                                     color=MINT_TEXT,
                                 ),
                             ),
                             ft.Container(
-                                width=36,
-                                height=36,
+                                width=34,
+                                height=34,
                                 bgcolor=NAVY,
-                                border_radius=18,
+                                border_radius=17,
                                 alignment=ft.Alignment(0, 0),
                                 on_click=lambda e: (state.update({"tab": "Security"}), refresh()),
-                                content=ft.Text("SA", size=12, weight=ft.FontWeight.BOLD, color=WHITE),
+                                content=ft.Text("SA", size=11, weight=ft.FontWeight.BOLD, color=WHITE),
                             ),
                         ],
                     ),
@@ -658,9 +669,13 @@ def render_super_admin_app(page: ft.Page, root_email: str, org_name: str, on_log
             "Security": build_security_tab,
         }
 
-        body_scroll = ft.Container(
+        body_anim = ft.Container(
             expand=True,
-            padding=16,
+            padding=14,
+            opacity=0,
+            offset=ft.Offset(0, 0.02),
+            animate_opacity=ft.Animation(220, ft.AnimationCurve.EASE_OUT),
+            animate_offset=ft.Animation(220, ft.AnimationCurve.EASE_OUT),
             content=ft.Column(scroll=ft.ScrollMode.AUTO, controls=[tab_map[state["tab"]]()]),
         )
 
@@ -682,7 +697,7 @@ def render_super_admin_app(page: ft.Page, root_email: str, org_name: str, on_log
                         horizontal_alignment=ft.CrossAxisAlignment.CENTER,
                         spacing=3,
                         controls=[
-                            ft.Icon(name=icon_name, size=21, color=NAVY if active else TEXT_MUTED),
+                            ft.Icon(name=icon_name, size=20, color=NAVY if active else TEXT_MUTED),
                             ft.Text(
                                 label,
                                 size=10,
@@ -700,7 +715,15 @@ def render_super_admin_app(page: ft.Page, root_email: str, org_name: str, on_log
             content=ft.Row(controls=nav_controls),
         )
 
-        page.add(ft.Column(expand=True, spacing=0, controls=[top_bar, body_scroll, bottom_nav]))
+        page.add(ft.Column(expand=True, spacing=0, controls=[top_bar, body_anim, bottom_nav]))
         page.update()
+
+        async def _fade():
+            await asyncio.sleep(0.02)
+            body_anim.opacity = 1
+            body_anim.offset = ft.Offset(0, 0)
+            page.update()
+
+        page.run_task(_fade)
 
     refresh()
