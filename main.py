@@ -90,6 +90,33 @@ async def open_whatsapp_direct(page: ft.Page, phone: str, message: str, on_toast
         on_toast("Error while launching WhatsApp.", True)
 
 
+def default_demo_societies():
+    """Return initial demo society entries."""
+    return [
+        {
+            "name": "Florencia Residency CHS Ltd.",
+            "handle": "@florencia",
+            "city": "Pune",
+            "flats": 120,
+            "status_note": "Smart Gate Paid & Enabled",
+        },
+        {
+            "name": "Emerald Greens Co-op Housing Society",
+            "handle": "@emeraldgreens",
+            "city": "Bengaluru",
+            "flats": 48,
+            "status_note": "Smart Gate Unpaid / Hidden",
+        },
+        {
+            "name": "Heritage Heights Towers CHS",
+            "handle": "@heritageheights",
+            "city": "Mumbai",
+            "flats": 185,
+            "status_note": "Smart Gate Unpaid / Hidden • Subscription Expired",
+        },
+    ]
+
+
 def main(page: ft.Page):
     """Main entry point for PARISAR cover screen, onboarding, plans, and role login."""
     page.title = "PARISAR® — Financial Governance & Smart Gate ERP"
@@ -97,6 +124,9 @@ def main(page: ft.Page):
     page.padding = 0
     page.spacing = 0
     page.scroll = None
+    page.window.width = 390
+    page.window.height = 844
+    page.window.resizable = True
 
     plans_catalog = {
         "30-Day Free Trial": {
@@ -151,29 +181,7 @@ def main(page: ft.Page):
         "super_email": "",
         "super_password": "",
         "otp_code": "",
-        "societies": [
-            {
-                "name": "Florencia Residency CHS Ltd.",
-                "handle": "@florencia",
-                "city": "Pune",
-                "flats": 120,
-                "status_note": "Smart Gate Paid & Enabled",
-            },
-            {
-                "name": "Emerald Greens Co-op Housing Society",
-                "handle": "@emeraldgreens",
-                "city": "Bengaluru",
-                "flats": 48,
-                "status_note": "Smart Gate Unpaid / Hidden",
-            },
-            {
-                "name": "Heritage Heights Towers CHS",
-                "handle": "@heritageheights",
-                "city": "Mumbai",
-                "flats": 185,
-                "status_note": "Smart Gate Unpaid / Hidden • Subscription Expired",
-            },
-        ],
+        "societies": default_demo_societies(),
         "onboarding_requests": [
             {
                 "id": "REQ-101",
@@ -279,14 +287,32 @@ def main(page: ft.Page):
         show_toast(f"Payment completed! Opening {req['society_name']} portal...")
         open_role_panel("Committee", req["secretary"] or req["email"], req["society_name"], "A-101")
 
-    def reset_demo_state():
-        """Reset portal selection fields to default."""
+    def clear_demo_societies_state():
+        """Clear demo societies list and reset login inputs."""
+        app_state["societies"] = []
+        app_state["selected_society"] = ""
+        app_state["selected_handle"] = ""
+        app_state["handle_slug"] = ""
+        app_state["resident_email"] = ""
+        app_state["resident_password"] = ""
+        app_state["committee_email"] = ""
+        app_state["committee_password"] = ""
+        app_state["guard_mobile"] = ""
+        app_state["guard_pin"] = ""
+        app_state["super_email"] = ""
+        app_state["super_password"] = ""
+        app_state["otp_step"] = False
+        app_state["otp_code"] = ""
+        show_toast("Demo societies cleared!")
+        render_root()
+
+    def restore_demo_societies_state():
+        """Restore default demo societies if needed."""
+        app_state["societies"] = default_demo_societies()
         app_state["selected_society"] = "Florencia Residency CHS Ltd."
         app_state["selected_handle"] = "@florencia"
         app_state["handle_slug"] = "florencia"
-        app_state["otp_step"] = False
-        app_state["otp_code"] = ""
-        show_toast("Demo portal selection reset.")
+        show_toast("Demo societies restored.")
         render_root()
 
     # ==========================================
@@ -431,7 +457,7 @@ def main(page: ft.Page):
 
         foreground = ft.Container(
             expand=True,
-            padding=ft.Padding(16, 18, 16, 16),
+            padding=ft.Padding(16, 40, 16, 16),
             content=ft.Column(
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                 controls=[
@@ -475,10 +501,10 @@ def main(page: ft.Page):
         return ft.Stack(expand=True, controls=[blob_top, blob_bottom, foreground])
 
     # ==========================================
-    # TOP BAR WITH ACTIVE TAB UNDERLINE & CONDITIONAL REQUEST COLOR
+    # TOP BAR WITH SAFE STATUS BAR PADDING & UNDERLINE
     # ==========================================
     def build_top_bar():
-        """Render top navigation bar with active underline and green text only when requests exist."""
+        """Render safe-area mobile top bar with active underline and conditional request color."""
         pending_cnt = sum(1 for r in app_state["onboarding_requests"] if r["status"] != "Paid & Active")
 
         def make_tab(label: str, target_view: str, is_requests: bool = False):
@@ -500,9 +526,18 @@ def main(page: ft.Page):
                 content=ft.Text(label, size=11, weight=txt_weight, color=txt_color),
             )
 
+        back_btn = ft.Container(
+            width=26,
+            height=26,
+            border_radius=7,
+            alignment=ft.Alignment(0, 0),
+            on_click=lambda e: handle_safe_back(),
+            content=ft.Icon(name="arrow_back_ios_new", size=14, color=NAVY),
+        )
+
         return ft.Container(
             bgcolor=WHITE,
-            padding=ft.Padding(10, 8, 10, 6),
+            padding=ft.Padding(10, 36, 10, 6),
             border=ft.Border(bottom=ft.BorderSide(1, BORDER)),
             content=ft.Column(
                 spacing=6,
@@ -512,19 +547,19 @@ def main(page: ft.Page):
                         vertical_alignment=ft.CrossAxisAlignment.CENTER,
                         controls=[
                             ft.Row(
-                                spacing=4,
+                                spacing=5,
                                 vertical_alignment=ft.CrossAxisAlignment.CENTER,
                                 controls=[
-                                    ft.IconButton(icon="arrow_back_ios_new", icon_size=14, icon_color=NAVY, on_click=lambda e: handle_safe_back()),
+                                    back_btn,
                                     ft.Text("PARISAR®", size=14, weight=ft.FontWeight.W_900, color=NAVY),
                                 ],
                             ),
                             ft.ElevatedButton(
                                 content=ft.Text("Onboard Society", size=10, weight=ft.FontWeight.BOLD, color=WHITE),
                                 bgcolor=NAVY,
-                                height=32,
+                                height=30,
                                 style=ft.ButtonStyle(
-                                    padding=ft.Padding(10, 0, 10, 0),
+                                    padding=ft.Padding(9, 0, 9, 0),
                                     shape=ft.RoundedRectangleBorder(radius=8),
                                 ),
                                 on_click=lambda e: navigate_view("onboarding"),
@@ -570,9 +605,10 @@ def main(page: ft.Page):
                 role_row_2.append(tile)
 
         handle_options = [ft.dropdown.Option(s["handle"]) for s in app_state["societies"]]
+        cur_handle_val = app_state["selected_handle"] if any(s["handle"] == app_state["selected_handle"] for s in app_state["societies"]) else None
 
         def on_handle_dropdown(e):
-            chosen_h = e.control.value or "@florencia"
+            chosen_h = e.control.value or ""
             app_state["selected_handle"] = chosen_h
             app_state["handle_slug"] = chosen_h.lstrip("@")
             matched = next((s for s in app_state["societies"] if s["handle"] == chosen_h), None)
@@ -583,7 +619,7 @@ def main(page: ft.Page):
         def on_slug_change(e):
             val = (e.control.value or "").strip().lstrip("@")
             app_state["handle_slug"] = val
-            app_state["selected_handle"] = f"@{val}" if val else "@florencia"
+            app_state["selected_handle"] = f"@{val}" if val else ""
 
         handle_selector_row = ft.Column(
             spacing=5,
@@ -593,7 +629,7 @@ def main(page: ft.Page):
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     controls=[
                         ft.Text("Society Portal Handle", size=11, weight=ft.FontWeight.BOLD, color=NAVY),
-                        ft.Text(app_state["selected_society"], size=10, weight=ft.FontWeight.BOLD, color=EMERALD),
+                        ft.Text(app_state["selected_society"] or "No society selected", size=10, weight=ft.FontWeight.BOLD, color=EMERALD),
                     ],
                 ),
                 ft.Row(
@@ -604,7 +640,7 @@ def main(page: ft.Page):
                             expand=True,
                             content=ft.TextField(
                                 value=app_state["handle_slug"],
-                                hint_text="florencia",
+                                hint_text="society handle",
                                 text_size=12,
                                 border_radius=9,
                                 bgcolor=WHITE,
@@ -615,7 +651,8 @@ def main(page: ft.Page):
                         ft.Container(
                             width=126,
                             content=ft.Dropdown(
-                                value=app_state["selected_handle"],
+                                value=cur_handle_val,
+                                hint_text="Select",
                                 text_size=11,
                                 border_radius=9,
                                 bgcolor=WHITE,
@@ -810,6 +847,8 @@ def main(page: ft.Page):
 
             demo_fill_action = _fill_super
 
+        target_soc = app_state["selected_society"] or (app_state["handle_slug"].title() + " CHS Ltd." if app_state["handle_slug"] else "PARISAR Society")
+
         def submit_login(e):
             cur_role = app_state["role"]
             if cur_role == "Resident":
@@ -818,7 +857,7 @@ def main(page: ft.Page):
                 if not em or not pw:
                     show_toast("Enter Resident Email and Password.", True)
                     return
-                open_role_panel("Resident", em, app_state["selected_society"], "A-502")
+                open_role_panel("Resident", em, target_soc, "A-502")
 
             elif cur_role == "Committee":
                 em = (app_state["committee_email"] or "").strip()
@@ -826,7 +865,7 @@ def main(page: ft.Page):
                 if not em or not pw:
                     show_toast("Enter Committee Admin Email and Password.", True)
                     return
-                open_role_panel("Committee", em, app_state["selected_society"], "A-101")
+                open_role_panel("Committee", em, target_soc, "A-101")
 
             elif cur_role == "Gate Guard":
                 mob = "".join([c for c in (app_state["guard_mobile"] or "") if c.isdigit()])
@@ -842,7 +881,7 @@ def main(page: ft.Page):
                 if (app_state["otp_code"] or "").strip() != "482910":
                     show_toast("Invalid OTP. Use 482910.", True)
                     return
-                open_role_panel("Gate Guard", f"Guard ({mob})", app_state["selected_society"])
+                open_role_panel("Gate Guard", f"Guard ({mob})", target_soc)
 
             else:
                 em = (app_state["super_email"] or "").strip()
@@ -858,7 +897,7 @@ def main(page: ft.Page):
                 if (app_state["otp_code"] or "").strip() != "482910":
                     show_toast("Invalid OTP. Use 482910.", True)
                     return
-                open_role_panel("Super Admin", em, app_state["selected_society"])
+                open_role_panel("Super Admin", em, target_soc)
 
         sign_in_card = ft.Container(
             bgcolor=WHITE,
@@ -941,6 +980,29 @@ def main(page: ft.Page):
                 )
             )
 
+        if not soc_cards:
+            soc_cards.append(
+                ft.Container(
+                    bgcolor=WHITE,
+                    border_radius=10,
+                    padding=12,
+                    border=box_border(BORDER, 1),
+                    content=ft.Column(
+                        spacing=6,
+                        controls=[
+                            ft.Text("Demo societies cleared. Enter handle above or onboard a new society.", size=11, color=TEXT_MUTED),
+                            ft.Row(
+                                spacing=8,
+                                controls=[
+                                    ft.OutlinedButton(content=ft.Text("Restore Demo", size=10, weight=ft.FontWeight.BOLD, color=NAVY), height=30, on_click=lambda e: restore_demo_societies_state()),
+                                    ft.ElevatedButton(content=ft.Text("Onboard Society", size=10, weight=ft.FontWeight.BOLD, color=WHITE), bgcolor=NAVY, height=30, on_click=lambda e: navigate_view("onboarding")),
+                                ],
+                            ),
+                        ],
+                    ),
+                )
+            )
+
         return ft.Column(
             spacing=10,
             controls=[
@@ -957,8 +1019,8 @@ def main(page: ft.Page):
                     alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     vertical_alignment=ft.CrossAxisAlignment.CENTER,
                     controls=[
-                        ft.Text("Registered Society Portals", size=13, weight=ft.FontWeight.BOLD, color=NAVY),
-                        ft.OutlinedButton(content=ft.Text("Reset Demo", size=10, weight=ft.FontWeight.BOLD, color=NAVY), height=28, on_click=lambda e: reset_demo_state()),
+                        ft.Text(f"Registered Society Portals ({len(app_state['societies'])})", size=13, weight=ft.FontWeight.BOLD, color=NAVY),
+                        ft.OutlinedButton(content=ft.Text("Reset Demo", size=10, weight=ft.FontWeight.BOLD, color=NAVY), height=28, on_click=lambda e: clear_demo_societies_state()),
                     ],
                 ),
                 *soc_cards,
